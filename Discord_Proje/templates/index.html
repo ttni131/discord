@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ttni Chat</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        :root { --bg: #313338; --side: #2b2d31; --black: #1e1f22; --blue: #5865f2; }
+        body { margin: 0; font-family: sans-serif; display: flex; height: 100vh; background: var(--bg); color: white; overflow: hidden; }
+        .sidebar { width: 240px; background: var(--side); display: flex; flex-direction: column; border-right: 1px solid var(--black); }
+        .chat-area { flex-grow: 1; display: flex; flex-direction: column; }
+        .members { width: 200px; background: var(--side); padding: 20px 10px; border-left: 1px solid var(--black); }
+        .header { height: 48px; padding: 0 15px; display: flex; align-items: center; border-bottom: 1px solid var(--black); font-weight: bold; }
+        #msg-box { flex-grow: 1; padding: 20px; overflow-y: auto; }
+        .input-box { padding: 20px; }
+        input { width: 100%; padding: 12px; background: #383a40; border: none; border-radius: 8px; color: white; outline: none; box-sizing: border-box; }
+        .nav-item { padding: 10px; margin: 2px 8px; border-radius: 4px; cursor: pointer; color: #949ba4; }
+        .nav-item:hover { background: #35373c; color: white; }
+        .nav-item.active { background: #3f4147; color: white; }
+        .btn { background: var(--blue); color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; width: 90%; margin: 10px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="header">ttni</div>
+        <div class="nav-item active" onclick="changeRoom('Genel')"># genel-sohbet</div>
+        <div style="font-size: 11px; color: gray; margin: 20px 15px 5px 15px;">DİREKT MESAJLAR</div>
+        <div id="dm-list"></div>
+        <button class="btn" onclick="addFriend()">+ Arkadaş Ekle</button>
+    </div>
+
+    <div class="chat-area">
+        <div class="header" id="chat-title"># genel-sohbet</div>
+        <div id="msg-box"></div>
+        <div class="input-box"><input type="text" id="m" placeholder="Mesaj gönder..." onkeypress="if(event.key=='Enter') send()"></div>
+    </div>
+
+    <div class="members">
+        <div style="font-size: 12px; color: gray; margin-bottom: 15px;">ÇEVRİMİÇİ</div>
+        <div id="user-list">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <div style="width:10px; height:10px; background:#23a559; border-radius:50%;"></div>
+                {{ user }}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let target = "Genel";
+
+        function send() {
+            const inp = document.getElementById('m');
+            if(inp.value.trim()) {
+                socket.emit('send_msg', { to: target, msg: inp.value });
+                inp.value = '';
+            }
+        }
+
+        function changeRoom(name) {
+            target = name;
+            document.getElementById('chat-title').innerText = (name === "Genel") ? "# genel-sohbet" : "👤 " + name;
+            document.getElementById('msg-box').innerHTML = ""; // Chat'i temizle
+        }
+
+        function addFriend() {
+            const name = prompt("Arkadaşının adı:");
+            if(name) {
+                const list = document.getElementById('dm-list');
+                list.innerHTML += `<div class="nav-item" onclick="changeRoom('${name}')">👤 ${name}</div>`;
+            }
+        }
+
+        socket.on('msg_rev', d => {
+            if(d.to === target) {
+                const box = document.getElementById('msg-box');
+                box.innerHTML += `<div><b style="color:#5865f2;">${d.u}:</b> ${d.m}</div>`;
+                box.scrollTop = box.scrollHeight;
+            }
+        });
+    </script>
+</body>
+</html>
